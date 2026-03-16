@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30-Day Weight Loss Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ===== CSS VARIABLES ===== */
+    :root {
+      --bg: #f0f7f4;
+      --surface: #ffffff;
+      --surface2: #e8f5e9;
+      --primary: #2e7d32;
+      --primary-light: #4caf50;
+      --primary-dark: #1b5e20;
+      --accent: #0288d1;
+      --accent-light: #29b6f6;
+      --danger: #e53935;
+      --warning: #f9a825;
+      --text: #1a1a2e;
+      --text-muted: #5a6a72;
+      --border: #c8e6c9;
+      --card-shadow: 0 4px 20px rgba(46,125,50,0.10);
+      --input-bg: #f9fffe;
+      --nav-bg: #ffffff;
+      --chart-grid: rgba(0,0,0,0.06);
+      --streak-bg: #e8f5e9;
+      --transition: 0.3s ease;
+    }
+    [data-theme="dark"] {
+      --bg: #0f1a13;
+      --surface: #1a2e1e;
+      --surface2: #1e3a22;
+      --primary: #66bb6a;
+      --primary-light: #81c784;
+      --primary-dark: #43a047;
+      --accent: #29b6f6;
+      --accent-light: #4fc3f7;
+      --danger: #ef5350;
+      --warning: #ffd54f;
+      --text: #e8f5e9;
+      --text-muted: #90a4ae;
+      --border: #2e4d32;
+      --card-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      --input-bg: #152018;
+      --nav-bg: #1a2e1e;
+      --chart-grid: rgba(255,255,255,0.07);
+      --streak-bg: #1e3a22;
+    }
+
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background var(--transition), color var(--transition);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    button { cursor: pointer; font-family: inherit; }
+    input, select, textarea { font-family: inherit; }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 3px; }
+
+    /* ===== TOP NAV ===== */
+    .topnav {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(46,125,50,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px;
+      height: 60px;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.15rem; font-weight: 700; color: var(--primary);
+    }
+    .nav-brand .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; color: #fff;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      transition: all var(--transition);
+    }
+    .btn-icon:hover { background: var(--surface2); border-color: var(--primary-light); }
+
+    /* ===== BOTTOM TAB NAV (mobile) ===== */
+    .tab-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      transition: background var(--transition);
+    }
+    .tab-btn {
+      flex: 1; padding: 8px 4px 12px;
+      border: none; background: none;
+      color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.65rem; font-weight: 600; letter-spacing: 0.3px;
+      transition: color var(--transition);
+    }
+    .tab-btn .tab-icon { font-size: 1.3rem; }
+    .tab-btn.active { color: var(--primary); }
+    .tab-btn.active .tab-icon { transform: scale(1.15); }
+
+    /* ===== SIDEBAR (desktop) ===== */
+    .layout { display: flex; min-height: calc(100vh - 60px); }
+    .sidebar {
+      width: 220px; flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 0;
+      display: flex; flex-direction: column; gap: 4px;
+      position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto;
+      transition: background var(--transition);
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 20px;
+      border: none; background: none;
+      color: var(--text-muted);
+      font-size: 0.9rem; font-weight: 500;
+      text-align: left; width: 100%;
+      border-radius: 0 24px 24px 0;
+      margin-right: 12px;
+      transition: all var(--transition);
+    }
+    .sidebar-item:hover { background: var(--surface2); color: var(--primary); }
+    .sidebar-item.active { background: var(--surface2); color: var(--primary); font-weight: 700; }
+    .sidebar-item .s-icon { font-size: 1.15rem; width: 22px; text-align: center; }
+
+    /* ===== MAIN CONTENT ===== */
+    .main { flex: 1; padding: 24px 20px 100px; max-width: 960px; margin: 0 auto; width: 100%; }
+
+    /* ===== SECTION PAGES ===== */
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== PAGE HEADER ===== */
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { font-size: 1.6rem; font-weight: 800; color: var(--primary); }
+    .page-header p { color: var(--text-muted); margin-top: 4px; font-size: 0.9rem; }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--card-shadow);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .card-title {
+      font-size: 0.85rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 12px;
+    }
+
+    /* ===== STAT GRID ===== */
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--card-shadow);
+      display: flex; flex-direction: column; gap: 6px;
+      transition: background var(--transition);
+    }
+    .stat-card .stat-icon { font-size: 1.6rem; }
+    .stat-card .stat-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text); }
+    .stat-card .stat-sub { font-size: 0.75rem; color: var(--text-muted); }
+    .stat-card.highlight { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-color: transparent; }
+    .stat-card.highlight .stat-label,
+    .stat-card.highlight .stat-value,
+    .stat-card.highlight .stat-sub { color: #fff; }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-section { margin-bottom: 20px; }
+    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .progress-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .progress-pct { font-size: 0.85rem; font-weight: 800; color: var(--primary); }
+    .progress-bar-bg {
+      height: 12px; background: var(--surface2);
+      border-radius: 99px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-light), var(--primary));
+      border-radius: 99px;
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ===== STREAK ===== */
+    .streak-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .streak-dot {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: var(--streak-bg); border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; font-weight: 700; color: var(--text-muted);
+      transition: all var(--transition);
+    }
+    .streak-dot.done { background: var(--primary); border-color: var(--primary-dark); color: #fff; }
+    .streak-dot.today { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 3px rgba(2,136,209,0.25); }
+
+    /* ===== FORM ===== */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      transition: border-color var(--transition), background var(--transition);
+      outline: none;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(76,175,80,0.15); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      padding: 13px 22px; border-radius: 12px; border: none;
+      font-size: 0.95rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: all var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary-light), var(--primary)); color: #fff; box-shadow: 0 4px 14px rgba(46,125,50,0.3); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(46,125,50,0.4); }
+    .btn-secondary { background: var(--surface2); color: var(--primary); border: 1.5px solid var(--border); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { opacity: 0.88; }
+    .btn-accent { background: linear-gradient(135deg, var(--accent-light), var(--accent)); color: #fff; }
+    .btn-accent:hover { transform: translateY(-1px); }
+    .btn-sm { padding: 8px 14px; font-size: 0.82rem; border-radius: 8px; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ===== CHART CONTAINERS ===== */
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--card-shadow); }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-card .chart-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-muted); margin-bottom: 14px; }
+    .chart-wrap { position: relative; height: 200px; }
+    .chart-wrap.tall { height: 260px; }
+
+    /* ===== LOG TABLE ===== */
+    .log-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead { background: var(--surface2); }
+    th { padding: 10px 12px; text-align: left; font-weight: 700; color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+    td { padding: 10px 12px; border-top: 1px solid var(--border); color: var(--text); }
+    tr:hover td { background: var(--surface2); }
+    .edit-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 0.75rem; color: var(--accent); cursor: pointer; }
+    .del-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 0.75rem; color: var(--danger); cursor: pointer; }
+
+    /* ===== WEEKLY SUMMARY CARDS ===== */
+    .week-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .week-tab { padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 0.82rem; font-weight: 600; transition: all var(--transition); }
+    .week-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .week-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .week-stat { background: var(--surface2); border-radius: 12px; padding: 14px; border: 1px solid var(--border); }
+    .week-stat .ws-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    .week-stat .ws-value { font-size: 1.3rem; font-weight: 800; color: var(--primary); }
+    .week-stat .ws-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ===== TOAST ===== */
+    #toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--primary); color: #fff;
+      padding: 12px 24px; border-radius: 30px;
+      font-size: 0.88rem; font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      opacity: 0; pointer-events: none;
+      transition: all 0.3s ease; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--surface); border-radius: 20px; padding: 28px;
+      width: 90%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      transform: scale(0.92); transition: transform 0.3s;
+    }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal-title { font-size: 1.1rem; font-weight: 800; color: var(--primary); margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ===== SECTION DIVIDER ===== */
+    .section-gap { margin-bottom: 20px; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .tab-nav { display: flex; }
+      .main { padding: 16px 14px 90px; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .chart-grid { grid-template-columns: 1fr; }
+      .week-summary-grid { grid-template-columns: 1fr 1fr; }
+      .page-header h1 { font-size: 1.3rem; }
+    }
+    @media (min-width: 769px) {
+      .tab-nav { display: none; }
+      .sidebar { display: flex; }
+    }
+    @media (max-width: 400px) {
+      .stat-grid { grid-template-columns: 1fr 1fr; }
+      .week-summary-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ===== BADGE ===== */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+    .badge-green { background: #e8f5e9; color: var(--primary); }
+    .badge-blue { background: #e3f2fd; color: var(--accent); }
+    .badge-red { background: #ffebee; color: var(--danger); }
+    [data-theme="dark"] .badge-green { background: #1b3a1e; }
+    [data-theme="dark"] .badge-blue { background: #0d2a3a; }
+    [data-theme="dark"] .badge-red { background: #3a1010; }
+
+    /* ===== GOAL RING ===== */
+    .goal-ring-wrap { display: flex; align-items: center; gap: 20px; margin-bottom: 16px; }
+    .goal-ring { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
+    .goal-ring svg { transform: rotate(-90deg); }
+    .goal-ring .ring-text {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 800; color: var(--primary);
+    }
+    .goal-ring .ring-sub { font-size: 0.6rem; color: var(--text-muted); font-weight: 600; }
+    .goal-info { flex: 1; }
+    .goal-info h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .goal-info p { font-size: 0.82rem; color: var(--text-muted); }
+
+    /* ===== ACTIONS ROW ===== */
+    .actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+
+    /* ===== SETTINGS ===== */
+    .settings-section { margin-bottom: 24px; }
+    .settings-section h3 { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-muted); margin-bottom: 12px; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row .sr-label { font-size: 0.9rem; font-weight: 600; }
+    .settings-row .sr-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .toggle {
+      width: 46px; height: 26px; border-radius: 13px;
+      background: var(--border); border: none; position: relative;
+      transition: background 0.3s; cursor: pointer;
+    }
+    .toggle::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #fff; transition: transform 0.3s;
+    }
+    .toggle.on { background: var(--primary); }
+    .toggle.on::after { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="nav-brand">
+    <div class="logo-icon">🏃</div>
+    <span>30-Day Tracker</span>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-icon" id="darkToggleTop" title="Toggle dark mode" onclick="toggleDark()">🌙</button>
+    <button class="btn-icon" title="Export CSV" onclick="exportCSV()">📥</button>
+  </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR (desktop) -->
+  <aside class="sidebar">
+    <button class="sidebar-item active" data-page="dashboard" onclick="showPage('dashboard',this)">
+      <span class="s-icon">🏠</span> Dashboard
+    </button>
+    <button class="sidebar-item" data-page="log" onclick="showPage('log',this)">
+      <span class="s-icon">📝</span> Daily Log
+    </button>
+    <button class="sidebar-item" data-page="weight" onclick="showPage('weight',this)">
+      <span class="s-icon">⚖️</span> Weight
+    </button>
+    <button class="sidebar-item" data-page="calories" onclick="showPage('calories',this)">
+      <span class="s-icon">🔥</span> Calories
+    </button>
+    <button class="sidebar-item" data-page="steps" onclick="showPage('steps',this)">
+      <span class="s-icon">👟</span> Steps
+    </button>
+    <button class="sidebar-item" data-page="water" onclick="showPage('water',this)">
+      <span class="s-icon">💧</span> Water
+    </button>
+    <button class="sidebar-item" data-page="meals" onclick="showPage('meals',this)">
+      <span class="s-icon">🥗</span> Meals
+    </button>
+    <button class="sidebar-item" data-page="weekly" onclick="showPage('weekly',this)">
+      <span class="s-icon">📊</span> Weekly
+    </button>
+    <button class="sidebar-item" data-page="settings" onclick="showPage('settings',this)">
+      <span class="s-icon">⚙️</span> Settings
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1 id="dash-greeting">Good morning! 👋</h1>
+        <p id="dash-date">Loading...</p>
+      </div>
+
+      <!-- 30-day progress -->
+      <div class="card section-gap">
+        <div class="card-title">30-Day Challenge Progress</div>
+        <div class="goal-ring-wrap">
+          <div class="goal-ring">
+            <svg width="90" height="90" viewBox="0 0 90 90">
+              <circle cx="45" cy="45" r="38" fill="none" stroke="var(--surface2)" stroke-width="9"/>
+              <circle id="ring-circle" cx="45" cy="45" r="38" fill="none" stroke="var(--primary)" stroke-width="9"
+                stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"
+                style="transition:stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1)"/>
+            </svg>
+            <div class="ring-text">
+              <span id="ring-pct">0%</span>
+              <span class="ring-sub">done</span>
+            </div>
+          </div>
+          <div class="goal-info">
+            <h3 id="days-done-text">Day 0 of 30</h3>
+            <p id="days-left-text">Start logging to track your journey!</p>
+          </div>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="main-progress" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Today stats -->
+      <div class="stat-grid">
+        <div class="stat-card highlight">
+          <div class="stat-icon">⚖️</div>
+          <div class="stat-label">Today's Weight</div>
+          <div class="stat-value" id="dash-weight">—</div>
+          <div class="stat-sub" id="dash-weight-change">No data yet</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-label">Calories</div>
+          <div class="stat-value" id="dash-calories">—</div>
+          <div class="stat-sub">kcal today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👟</div>
+          <div class="stat-label">Steps</div>
+          <div class="stat-value" id="dash-steps">—</div>
+          <div class="stat-sub">steps today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💧</div>
+          <div class="stat-label">Water</div>
+          <div class="stat-value" id="dash-water">—</div>
+          <div class="stat-sub">glasses today</div>
+        </div>
+      </div>
+
+      <!-- Streak -->
+      <div class="card section-gap">
+        <div class="card-title">Daily Streak 🔥</div>
+        <div class="streak-row" id="streak-row"></div>
+      </div>
+
+      <!-- Quick chart -->
+      <div class="chart-card section-gap">
+        <div class="chart-title">Weight Progress (Last 14 Days)</div>
+        <div class="chart-wrap">
+          <canvas id="dashWeightChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">Today vs Yesterday Steps</div>
+          <div class="chart-wrap">
+            <canvas id="dashStepsChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Water Intake (Last 7 Days)</div>
+          <div class="chart-wrap">
+            <canvas id="dashWaterChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== DAILY LOG PAGE ===== -->
+    <section id="page-log" class="page">
+      <div class="page-header">
+        <h1>📝 Daily Log</h1>
+        <p>Enter today's health data below</p>
+      </div>
+
+      <div class="card">
+        <form id="logForm" onsubmit="saveEntry(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>📅 Date</label>
+              <input type="date" id="f-date" required />
+            </div>
+            <div class="form-group">
+              <label>⚖️ Weight (kg)</label>
+              <input type="number" id="f-weight" step="0.1" min="20" max="300" placeholder="e.g. 75.5" />
+            </div>
+            <div class="form-group">
+              <label>🔥 Calories (kcal)</label>
+              <input type="number" id="f-calories" step="1" min="0" placeholder="e.g. 1800" />
+            </div>
+            <div class="form-group">
+              <label>👟 Steps</label>
+              <input type="number" id="f-steps" step="1" min="0" placeholder="e.g. 8000" />
+            </div>
+            <div class="form-group">
+              <label>💧 Water (glasses)</label>
+              <input type="number" id="f-water" step="0.5" min="0" placeholder="e.g. 8" />
+            </div>
+            <div class="form-group">
+              <label>🥗 Meals eaten</label>
+              <input type="number" id="f-meals" step="1" min="0" max="10" placeholder="e.g. 3" />
+            </div>
+            <div class="form-group full">
+              <label>📋 Meal details</label>
+              <input type="text" id="f-meal-detail" placeholder="e.g. Oatmeal, Salad, Grilled chicken" />
+            </div>
+            <div class="form-group full">
+              <label>💬 Notes</label>
+              <textarea id="f-notes" placeholder="How did you feel today? Any observations..."></textarea>
+            </div>
+          </div>
+          <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">💾 Save Entry</button>
+            <button type="button" class="btn btn-secondary" onclick="clearForm()">🗑️ Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Log history -->
+      <div style="margin-top:24px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+          <h2 style="font-size:1rem; font-weight:700;">All Entries</h2>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+        </div>
+        <div class="log-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th><th>Weight</th><th>Cal</th><th>Steps</th><th>Water</th><th>Meals</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody"></tbody>
+          </table>
+        </div>
+        <div id="log-empty" class="empty-state" style="display:none;">
+          <div class="empty-icon">📋</div>
+          <p>No entries yet. Start logging above!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== WEIGHT PAGE ===== -->
+    <section id="page-weight" class="page">
+      <div class="page-header">
+        <h1>⚖️ Weight Tracker</h1>
+        <p>Monitor your weight journey over 30 days</p>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card">
+          <div class="stat-icon">🏁</div>
+          <div class="stat-label">Start Weight</div>
+          <div class="stat-value" id="w-start">—</div>
+          <div class="stat-sub">kg</div>
+        </div>
+        <div class="stat-card highlight">
+          <div class="stat-icon">📍</div>
+          <div class="stat-label">Current</div>
+          <div class="stat-value" id="w-current">—</div>
+          <div class="stat-sub">kg</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📉</div>
+          <div class="stat-label">Change</div>
+          <div class="stat-value" id="w-change">—</div>
+          <div class="stat-sub">kg total</div>
+        </div>
+      </div>
+      <div class="chart-card section-gap">
+        <div class="chart-title">Weight Progress Chart</div>
+        <div class="chart-wrap tall">
+          <canvas id="weightChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card section-gap">
+        <div class="chart-title">Before vs Current Comparison</div>
+        <div class="chart-wrap">
+          <canvas id="weightBarChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CALORIES PAGE ===== -->
+    <section id="page-calories" class="page">
+      <div class="page-header">
+        <h1>🔥 Calories Tracker</h1>
+        <p>Track your daily calorie consumption</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Today</div>
+          <div class="stat-value" id="cal-today">—</div>
+          <div class="stat-sub">kcal</div>
+        </div>
+        <div class="stat-card highlight">
+          <div class="stat-icon">📊</div>
+          <div class="stat-label">7-Day Avg</div>
+          <div class="stat-value" id="cal-avg">—</div>
+          <div class="stat-sub">kcal/day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-label">Lowest Day</div>
+          <div class="stat-value" id="cal-min">—</div>
+          <div class="stat-sub">kcal</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-label">Highest Day</div>
+          <div class="stat-value" id="cal-max">—</div>
+          <div class="stat-sub">kcal</div>
+        </div>
+      </div>
+      <div class="chart-card section-gap">
+        <div class="chart-title">Daily Calorie Consumption</div>
+        <div class="chart-wrap tall">
+          <canvas id="caloriesChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== STEPS PAGE ===== -->
+    <section id="page-steps" class="page">
+      <div class="page-header">
+        <h1>👟 Steps Tracker</h1>
+        <p>Keep moving — every step counts!</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card highlight">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Today</div>
+          <div class="stat-value" id="st-today">—</div>
+          <div class="stat-sub">steps</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📆</div>
+          <div class="stat-label">Yesterday</div>
+          <div class="stat-value" id="st-yesterday">—</div>
+          <div class="stat-sub">steps</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-label">7-Day Avg</div>
+          <div class="stat-value" id="st-avg">—</div>
+          <div class="stat-sub">steps/day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-label">Best Day</div>
+          <div class="stat-value" id="st-best">—</div>
+          <div class="stat-sub">steps</div>
+        </div>
+      </div>
+      <div class="chart-card section-gap">
+        <div class="chart-title">Today vs Yesterday</div>
+        <div class="chart-wrap">
+          <canvas id="stepsCompareChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card section-gap">
+        <div class="chart-title">Weekly Steps Graph</div>
+        <div class="chart-wrap tall">
+          <canvas id="stepsWeekChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== WATER PAGE ===== -->
+    <section id="page-water" class="page">
+      <div class="page-header">
+        <h1>💧 Water Intake</h1>
+        <p>Stay hydrated — aim for 8 glasses daily</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card highlight">
+          <div class="stat-icon">💧</div>
+          <div class="stat-label">Today</div>
+          <div class="stat-value" id="wa-today">—</div>
+          <div class="stat-sub">glasses</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-label">7-Day Avg</div>
+          <div class="stat-value" id="wa-avg">—</div>
+          <div class="stat-sub">glasses/day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-label">Best Day</div>
+          <div class="stat-value" id="wa-best">—</div>
+          <div class="stat-sub">glasses</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Goal Met</div>
+          <div class="stat-value" id="wa-goal-days">—</div>
+          <div class="stat-sub">days ≥ 8 glasses</div>
+        </div>
+      </div>
+      <!-- Water visual -->
+      <div class="card section-gap" style="text-align:center;">
+        <div class="card-title">Today's Hydration</div>
+        <div id="water-glasses-visual" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:10px 0;"></div>
+      </div>
+      <div class="chart-card section-gap">
+        <div class="chart-title">Water Intake Chart (Last 14 Days)</div>
+        <div class="chart-wrap tall">
+          <canvas id="waterChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MEALS PAGE ===== -->
+    <section id="page-meals" class="page">
+      <div class="page-header">
+        <h1>🥗 Meals Tracker</h1>
+        <p>Track your eating habits and meal details</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card highlight">
+          <div class="stat-icon">🍽️</div>
+          <div class="stat-label">Today's Meals</div>
+          <div class="stat-value" id="me-today">—</div>
+          <div class="stat-sub">meals</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-label">Daily Avg</div>
+          <div class="stat-value" id="me-avg">—</div>
+          <div class="stat-sub">meals/day</div>
+        </div>
+      </div>
+      <div class="chart-card section-gap">
+        <div class="chart-title">Meals Per Day</div>
+        <div class="chart-wrap tall">
+          <canvas id="mealsChart"></canvas>
+        </div>
+      </div>
+      <!-- Meal log -->
+      <div class="card">
+        <div class="card-title">Meal Log</div>
+        <div id="meal-log-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== WEEKLY SUMMARY PAGE ===== -->
+    <section id="page-weekly" class="page">
+      <div class="page-header">
+        <h1>📊 Weekly Summary</h1>
+        <p>Your progress broken down by week</p>
+      </div>
+      <div class="week-tabs" id="week-tabs"></div>
+      <div class="week-summary-grid" id="week-summary-grid"></div>
+      <div class="chart-card" style="margin-top:20px;">
+        <div class="chart-title">Weekly Progress Overview</div>
+        <div class="chart-wrap tall">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SETTINGS PAGE ===== -->
+    <section id="page-settings" class="page">
+      <div class="page-header">
+        <h1>⚙️ Settings</h1>
+        <p>Customize your tracker experience</p>
+      </div>
+
+      <div class="card section-gap">
+        <div class="settings-section">
+          <h3>Profile</h3>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>👤 Your Name</label>
+            <input type="text" id="s-user-name" placeholder="e.g. Sarah" oninput="saveName()" />
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Appearance</h3>
+          <div class="settings-row">
+            <div>
+              <div class="sr-label">Dark Mode</div>
+              <div class="sr-sub">Switch to dark theme</div>
+            </div>
+            <button class="toggle" id="darkToggle" onclick="toggleDark()"></button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Goals</h3>
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div class="form-group">
+              <label>🎯 Target Weight (kg)</label>
+              <input type="number" id="s-goal-weight" step="0.1" placeholder="e.g. 65" />
+            </div>
+            <div class="form-group">
+              <label>🔥 Daily Calorie Goal</label>
+              <input type="number" id="s-goal-calories" step="50" placeholder="e.g. 1800" />
+            </div>
+            <div class="form-group">
+              <label>👟 Daily Steps Goal</label>
+              <input type="number" id="s-goal-steps" step="500" placeholder="e.g. 10000" />
+            </div>
+            <div class="form-group">
+              <label>💧 Daily Water Goal (glasses)</label>
+              <input type="number" id="s-goal-water" step="1" placeholder="e.g. 8" />
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="saveGoals()">💾 Save Goals</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="settings-section">
+          <h3>Data Management</h3>
+          <div class="actions-row">
+            <button class="btn btn-accent btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+            <button class="btn btn-secondary btn-sm" onclick="importCSVPrompt()">📤 Import CSV</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmReset()">🔄 Reset All Data</button>
+          </div>
+          <input type="file" id="csv-import-input" accept=".csv" style="display:none" onchange="importCSV(event)" />
+        </div>
+        <div class="settings-section">
+          <h3>About</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.6;">
+            <strong>30-Day Weight Loss Tracker</strong> — A free, privacy-first health tracker.<br>
+            All data is stored locally in your browser. Nothing is sent to any server.<br>
+            Version 1.1 &bull; Built with HTML, CSS, JavaScript &amp; Chart.js
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- BOTTOM TAB NAV (mobile) -->
+<nav class="tab-nav">
+  <button class="tab-btn active" data-page="dashboard" onclick="showPage('dashboard',this)">
+    <span class="tab-icon">🏠</span>Home
+  </button>
+  <button class="tab-btn" data-page="log" onclick="showPage('log',this)">
+    <span class="tab-icon">📝</span>Log
+  </button>
+  <button class="tab-btn" data-page="weight" onclick="showPage('weight',this)">
+    <span class="tab-icon">⚖️</span>Weight
+  </button>
+  <button class="tab-btn" data-page="steps" onclick="showPage('steps',this)">
+    <span class="tab-icon">👟</span>Steps
+  </button>
+  <button class="tab-btn" data-page="weekly" onclick="showPage('weekly',this)">
+    <span class="tab-icon">📊</span>Weekly
+  </button>
+  <button class="tab-btn" data-page="settings" onclick="showPage('settings',this)">
+    <span class="tab-icon">⚙️</span>Settings
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Entry</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>📅 Date</label>
+        <input type="date" id="e-date" />
+      </div>
+      <div class="form-group">
+        <label>⚖️ Weight (kg)</label>
+        <input type="number" id="e-weight" step="0.1" />
+      </div>
+      <div class="form-group">
+        <label>🔥 Calories</label>
+        <input type="number" id="e-calories" />
+      </div>
+      <div class="form-group">
+        <label>👟 Steps</label>
+        <input type="number" id="e-steps" />
+      </div>
+      <div class="form-group">
+        <label>💧 Water</label>
+        <input type="number" id="e-water" step="0.5" />
+      </div>
+      <div class="form-group">
+        <label>🥗 Meals</label>
+        <input type="number" id="e-meals" />
+      </div>
+      <div class="form-group full">
+        <label>📋 Meal details</label>
+        <input type="text" id="e-meal-detail" />
+      </div>
+      <div class="form-group full">
+        <label>💬 Notes</label>
+        <textarea id="e-notes"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveEdit()">💾 Save</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-title" id="confirm-title">Are you sure?</div>
+    <p id="confirm-msg" style="color:var(--text-muted); font-size:0.9rem; margin-bottom:8px;"></p>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="confirm-yes">Yes, proceed</button>
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =============================================
+   DATA LAYER
+   ============================================= */
+const STORAGE_KEY = 'wlt_entries_v2';
+const GOALS_KEY   = 'wlt_goals_v1';
+const THEME_KEY   = 'wlt_theme_v1';
+const NAME_KEY    = 'wlt_user_name_v1';
+
+function getEntries() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveEntries(arr) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+function getGoals() {
+  try { return JSON.parse(localStorage.getItem(GOALS_KEY)) || { weight: 65, calories: 1800, steps: 10000, water: 8 }; }
+  catch { return { weight: 65, calories: 1800, steps: 10000, water: 8 }; }
+}
+function saveGoalsData(g) { localStorage.setItem(GOALS_KEY, JSON.stringify(g)); }
+
+function getName() { return localStorage.getItem(NAME_KEY) || ''; }
+function saveName() {
+  const name = document.getElementById('s-user-name').value.trim();
+  localStorage.setItem(NAME_KEY, name);
+  updateGreeting();
+}
+
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().split('T')[0];
+}
+function fmtDate(str) {
+  if (!str) return '—';
+  const [y,m,d] = str.split('-');
+  return `${d}/${m}/${y}`;
+}
+function sortedEntries() {
+  return getEntries().sort((a,b) => a.date.localeCompare(b.date));
+}
+
+/* =============================================
+   NAVIGATION
+   ============================================= */
+let currentPage = 'dashboard';
+function showPage(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+
+  document.querySelectorAll('.sidebar-item, .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll(`[data-page="${page}"]`).forEach(b => b.classList.add('active'));
+
+  currentPage = page;
+  refreshPage(page);
+}
+function refreshPage(page) {
+  if (page === 'dashboard') renderDashboard();
+  else if (page === 'log') renderLogTable();
+  else if (page === 'weight') renderWeightPage();
+  else if (page === 'calories') renderCaloriesPage();
+  else if (page === 'steps') renderStepsPage();
+  else if (page === 'water') renderWaterPage();
+  else if (page === 'meals') renderMealsPage();
+  else if (page === 'weekly') renderWeeklyPage();
+  else if (page === 'settings') renderSettings();
+}
+
+/* =============================================
+   DARK MODE
+   ============================================= */
+function toggleDark() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem(THEME_KEY, isDark ? 'light' : 'dark');
+  updateDarkToggles();
+  // re-render charts for color update
+  setTimeout(() => refreshPage(currentPage), 50);
+}
+function updateDarkToggles() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const t1 = document.getElementById('darkToggle');
+  const t2 = document.getElementById('darkToggleTop');
+  if (t1) { t1.classList.toggle('on', isDark); }
+  if (t2) { t2.textContent = isDark ? '☀️' : '🌙'; }
+}
+function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY) || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateDarkToggles();
+}
+
+/* =============================================
+   CHART HELPERS
+   ============================================= */
+const chartInstances = {};
+function getChartColors() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    text: isDark ? '#e8f5e9' : '#1a1a2e',
+    grid: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)',
+    primary: '#4caf50',
+    accent: '#29b6f6',
+    warning: '#ffd54f',
+    danger: '#ef5350',
+    purple: '#ab47bc',
+  };
+}
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+function baseChartOptions(title) {
+  const c = getChartColors();
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: c.text, font: { size: 11 } } },
+      title: title ? { display: false } : undefined,
+      tooltip: { backgroundColor: 'rgba(0,0,0,0.75)', titleColor: '#fff', bodyColor: '#ddd', cornerRadius: 8 }
+    },
+    scales: {
+      x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+      y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } }
+    }
+  };
+}
+
+/* =============================================
+   FORM
+   ============================================= */
+function initForm() {
+  document.getElementById('f-date').value = todayStr();
+}
+function clearForm() {
+  document.getElementById('logForm').reset();
+  document.getElementById('f-date').value = todayStr();
+}
+function saveEntry(e) {
+  e.preventDefault();
+  const date = document.getElementById('f-date').value;
+  if (!date) { showToast('Please select a date', 'error'); return; }
+
+  const entry = {
+    date,
+    weight:     parseFloat(document.getElementById('f-weight').value) || null,
+    calories:   parseInt(document.getElementById('f-calories').value) || null,
+    steps:      parseInt(document.getElementById('f-steps').value) || null,
+    water:      parseFloat(document.getElementById('f-water').value) || null,
+    meals:      parseInt(document.getElementById('f-meals').value) || null,
+    mealDetail: document.getElementById('f-meal-detail').value.trim(),
+    notes:      document.getElementById('f-notes').value.trim(),
+  };
+
+  let entries = getEntries();
+  const idx = entries.findIndex(en => en.date === date);
+  if (idx >= 0) {
+    entries[idx] = entry;
+    showToast('✅ Entry updated!');
+  } else {
+    entries.push(entry);
+    showToast('✅ Entry saved!');
+  }
+  saveEntries(entries);
+  clearForm();
+  renderLogTable();
+  renderDashboard();
+}
+
+/* =============================================
+   LOG TABLE
+   ============================================= */
+function renderLogTable() {
+  const entries = sortedEntries().reverse();
+  const tbody = document.getElementById('log-tbody');
+  const empty = document.getElementById('log-empty');
+  if (!entries.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = entries.map((en, i) => `
+    <tr>
+      <td><strong>${fmtDate(en.date)}</strong></td>
+      <td>${en.weight != null ? en.weight + ' kg' : '—'}</td>
+      <td>${en.calories != null ? en.calories : '—'}</td>
+      <td>${en.steps != null ? en.steps.toLocaleString() : '—'}</td>
+      <td>${en.water != null ? en.water : '—'}</td>
+      <td>${en.meals != null ? en.meals : '—'}</td>
+      <td style="white-space:nowrap;">
+        <button class="edit-btn" onclick="openEdit('${en.date}')">✏️</button>
+        <button class="del-btn" onclick="deleteEntry('${en.date}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+/* =============================================
+   EDIT MODAL
+   ============================================= */
+let editingDate = null;
+function openEdit(date) {
+  const entries = getEntries();
+  const en = entries.find(e => e.date === date);
+  if (!en) return;
+  editingDate = date;
+  document.getElementById('e-date').value = en.date;
+  document.getElementById('e-weight').value = en.weight || '';
+  document.getElementById('e-calories').value = en.calories || '';
+  document.getElementById('e-steps').value = en.steps || '';
+  document.getElementById('e-water').value = en.water || '';
+  document.getElementById('e-meals').value = en.meals || '';
+  document.getElementById('e-meal-detail').value = en.mealDetail || '';
+  document.getElementById('e-notes').value = en.notes || '';
+  document.getElementById('editModal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('editModal').classList.remove('open');
+  editingDate = null;
+}
+function saveEdit() {
+  if (!editingDate) return;
+  const newDate = document.getElementById('e-date').value;
+  const entry = {
+    date: newDate,
+    weight:     parseFloat(document.getElementById('e-weight').value) || null,
+    calories:   parseInt(document.getElementById('e-calories').value) || null,
+    steps:      parseInt(document.getElementById('e-steps').value) || null,
+    water:      parseFloat(document.getElementById('e-water').value) || null,
+    meals:      parseInt(document.getElementById('e-meals').value) || null,
+    mealDetail: document.getElementById('e-meal-detail').value.trim(),
+    notes:      document.getElementById('e-notes').value.trim(),
+  };
+  let entries = getEntries();
+  const idx = entries.findIndex(e => e.date === editingDate);
+  if (idx >= 0) entries[idx] = entry;
+  saveEntries(entries);
+  closeModal();
+  showToast('✅ Entry updated!');
+  refreshPage(currentPage);
+}
+
+/* =============================================
+   DELETE
+   ============================================= */
+function deleteEntry(date) {
+  showConfirm('Delete Entry', `Delete entry for ${fmtDate(date)}? This cannot be undone.`, () => {
+    let entries = getEntries().filter(e => e.date !== date);
+    saveEntries(entries);
+    showToast('🗑️ Entry deleted');
+    refreshPage(currentPage);
+  });
+}
+
+/* =============================================
+   CONFIRM MODAL
+   ============================================= */
+let confirmCallback = null;
+function showConfirm(title, msg, cb) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').textContent = msg;
+  confirmCallback = cb;
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('open');
+  confirmCallback = null;
+}
+document.getElementById('confirm-yes').onclick = function() {
+  if (confirmCallback) confirmCallback();
+  closeConfirm();
+};
+
+/* =============================================
+   TOAST
+   ============================================= */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* =============================================
+   DASHBOARD
+   ============================================= */
+function updateGreeting() {
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const name = getName();
+  document.getElementById('dash-greeting').textContent = `${greet}${name ? ', ' + name : ''}! 👋`;
+}
+
+function renderDashboard() {
+  const entries = sortedEntries();
+  const today = todayStr();
+  const todayEntry = entries.find(e => e.date === today);
+  const goals = getGoals();
+
+  // Greeting
+  updateGreeting();
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  // Stats
+  const te = todayEntry || {};
+  document.getElementById('dash-weight').textContent = te.weight != null ? te.weight + ' kg' : '—';
+  document.getElementById('dash-calories').textContent = te.calories != null ? te.calories.toLocaleString() : '—';
+  document.getElementById('dash-steps').textContent = te.steps != null ? te.steps.toLocaleString() : '—';
+  document.getElementById('dash-water').textContent = te.water != null ? te.water : '—';
+
+  // Weight change
+  const weightEntries = entries.filter(e => e.weight != null);
+  if (weightEntries.length >= 2) {
+    const first = weightEntries[0].weight;
+    const last = weightEntries[weightEntries.length - 1].weight;
+    const diff = (last - first).toFixed(1);
+    const sign = diff > 0 ? '+' : '';
+    document.getElementById('dash-weight-change').textContent = `${sign}${diff} kg from start`;
+  } else {
+    document.getElementById('dash-weight-change').textContent = 'No change data yet';
+  }
+
+  // 30-day progress ring
+  const daysDone = Math.min(entries.length, 30);
+  const pct = Math.round((daysDone / 30) * 100);
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('days-done-text').textContent = `Day ${daysDone} of 30`;
+  document.getElementById('days-left-text').textContent = daysDone < 30 ? `${30 - daysDone} days remaining — keep going!` : '🎉 Challenge complete!';
+  document.getElementById('main-progress').style.width = pct + '%';
+  const circ = 2 * Math.PI * 38;
+  document.getElementById('ring-circle').style.strokeDashoffset = circ - (circ * pct / 100);
+
+  // Streak dots
+  const streakRow = document.getElementById('streak-row');
+  streakRow.innerHTML = '';
+  for (let i = 1; i <= 30; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - (30 - i));
+    const ds = d.toISOString().split('T')[0];
+    const hasEntry = entries.some(e => e.date === ds);
+    const isToday = ds === today;
+    const dot = document.createElement('div');
+    dot.className = 'streak-dot' + (isToday ? ' today' : hasEntry ? ' done' : '');
+    dot.textContent = i;
+    dot.title = ds;
+    streakRow.appendChild(dot);
+  }
+
+  // Weight chart
+  const wEntries = entries.filter(e => e.weight != null).slice(-14);
+  destroyChart('dashWeightChart');
+  if (wEntries.length) {
+    const c = getChartColors();
+    const ctx = document.getElementById('dashWeightChart').getContext('2d');
+    chartInstances['dashWeightChart'] = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: wEntries.map(e => fmtDate(e.date)),
+        datasets: [{
+          label: 'Weight (kg)',
+          data: wEntries.map(e => e.weight),
+          borderColor: c.primary,
+          backgroundColor: 'rgba(76,175,80,0.12)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 4,
+          pointBackgroundColor: c.primary,
+        }]
+      },
+      options: baseChartOptions()
+    });
+  }
+
+  // Steps compare
+  const sEntries = entries.filter(e => e.steps != null).slice(-2);
+  destroyChart('dashStepsChart');
+  const c = getChartColors();
+  const stepsCtx = document.getElementById('dashStepsChart').getContext('2d');
+  chartInstances['dashStepsChart'] = new Chart(stepsCtx, {
+    type: 'bar',
+    data: {
+      labels: sEntries.length === 2 ? ['Yesterday', 'Today'] : sEntries.length === 1 ? ['Today'] : ['No data'],
+      datasets: [{
+        label: 'Steps',
+        data: sEntries.length ? sEntries.map(e => e.steps) : [0],
+        backgroundColor: [c.accent, c.primary],
+        borderRadius: 8,
+      }]
+    },
+    options: { ...baseChartOptions(), plugins: { legend: { display: false } } }
+  });
+
+  // Water chart
+  const waEntries = entries.filter(e => e.water != null).slice(-7);
+  destroyChart('dashWaterChart');
+  const waCtx = document.getElementById('dashWaterChart').getContext('2d');
+  chartInstances['dashWaterChart'] = new Chart(waCtx, {
+    type: 'bar',
+    data: {
+      labels: waEntries.map(e => fmtDate(e.date)),
+      datasets: [{
+        label: 'Glasses',
+        data: waEntries.map(e => e.water),
+        backgroundColor: 'rgba(41,182,246,0.7)',
+        borderRadius: 8,
+      }]
+    },
+    options: { ...baseChartOptions(), plugins: { legend: { display: false } } }
+  });
+}
+
+/* =============================================
+   WEIGHT PAGE
+   ============================================= */
+function renderWeightPage() {
+  const entries = sortedEntries().filter(e => e.weight != null);
+  const c = getChartColors();
+
+  if (entries.length) {
+    document.getElementById('w-start').textContent = entries[0].weight + ' kg';
+    document.getElementById('w-current').textContent = entries[entries.length-1].weight + ' kg';
+    const diff = (entries[entries.length-1].weight - entries[0].weight).toFixed(1);
+    const sign = diff > 0 ? '+' : '';
+    document.getElementById('w-change').textContent = sign + diff + ' kg';
+  } else {
+    ['w-start','w-current','w-change'].forEach(id => document.getElementById(id).textContent = '—');
+  }
+
+  // Line chart
+  destroyChart('weightChart');
+  const ctx1 = document.getElementById('weightChart').getContext('2d');
+  chartInstances['weightChart'] = new Chart(ctx1, {
+    type: 'line',
+    data: {
+      labels: entries.map(e => fmtDate(e.date)),
+      datasets: [{
+        label: 'Weight (kg)',
+        data: entries.map(e => e.weight),
+        borderColor: c.primary,
+        backgroundColor: 'rgba(76,175,80,0.1)',
+        fill: true, tension: 0.4,
+        pointRadius: 5, pointBackgroundColor: c.primary,
+      }]
+    },
+    options: baseChartOptions()
+  });
+
+  // Bar chart (before vs current)
+  destroyChart('weightBarChart');
+  const ctx2 = document.getElementById('weightBarChart').getContext('2d');
+  const startW = entries.length ? entries[0].weight : 0;
+  const curW = entries.length ? entries[entries.length-1].weight : 0;
+  chartInstances['weightBarChart'] = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: ['Start Weight', 'Current Weight'],
+      datasets: [{
+        label: 'Weight (kg)',
+        data: [startW, curW],
+        backgroundColor: [c.warning, c.primary],
+        borderRadius: 10,
+      }]
+    },
+    options: { ...baseChartOptions(), plugins: { legend: { display: false } } }
+  });
+}
+
+/* =============================================
+   CALORIES PAGE
+   ============================================= */
+function renderCaloriesPage() {
+  const entries = sortedEntries().filter(e => e.calories != null);
+  const c = getChartColors();
+  const today = todayStr();
+  const todayE = entries.find(e => e.date === today);
+  const last7 = entries.slice(-7);
+
+  document.getElementById('cal-today').textContent = todayE ? todayE.calories.toLocaleString() : '—';
+  document.getElementById('cal-avg').textContent = last7.length ? Math.round(last7.reduce((s,e) => s+e.calories, 0)/last7.length).toLocaleString() : '—';
+  document.getElementById('cal-min').textContent = entries.length ? Math.min(...entries.map(e=>e.calories)).toLocaleString() : '—';
+  document.getElementById('cal-max').textContent = entries.length ? Math.max(...entries.map(e=>e.calories)).toLocaleString() : '—';
+
+  destroyChart('caloriesChart');
+  const ctx = document.getElementById('caloriesChart').getContext('2d');
+  chartInstances['caloriesChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: entries.map(e => fmtDate(e.date)),
+      datasets: [{
+        label: 'Calories (kcal)',
+        data: entries.map(e => e.calories),
+        backgroundColor: entries.map(e => e.calories > 2000 ? 'rgba(239,83,80,0.7)' : 'rgba(76,175,80,0.7)'),
+        borderRadius: 6,
+      }]
+    },
+    options: baseChartOptions()
+  });
+}
+
+/* =============================================
+   STEPS PAGE
+   ============================================= */
+function renderStepsPage() {
+  const entries = sortedEntries().filter(e => e.steps != null);
+  const c = getChartColors();
+  const today = todayStr();
+  const todayE = entries.find(e => e.date === today);
+  const yIdx = entries.findIndex(e => e.date === today) - 1;
+  const yesterdayE = yIdx >= 0 ? entries[yIdx] : null;
+  const last7 = entries.slice(-7);
+
+  document.getElementById('st-today').textContent = todayE ? todayE.steps.toLocaleString() : '—';
+  document.getElementById('st-yesterday').textContent = yesterdayE ? yesterdayE.steps.toLocaleString() : '—';
+  document.getElementById('st-avg').textContent = last7.length ? Math.round(last7.reduce((s,e)=>s+e.steps,0)/last7.length).toLocaleString() : '—';
+  document.getElementById('st-best').textContent = entries.length ? Math.max(...entries.map(e=>e.steps)).toLocaleString() : '—';
+
+  // Compare chart
+  destroyChart('stepsCompareChart');
+  const ctx1 = document.getElementById('stepsCompareChart').getContext('2d');
+  chartInstances['stepsCompareChart'] = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: ['Yesterday', 'Today'],
+      datasets: [{
+        label: 'Steps',
+        data: [yesterdayE ? yesterdayE.steps : 0, todayE ? todayE.steps : 0],
+        backgroundColor: [c.accent, c.primary],
+        borderRadius: 10,
+      }]
+    },
+    options: { ...baseChartOptions(), plugins: { legend: { display: false } } }
+  });
+
+  // Weekly steps
+  destroyChart('stepsWeekChart');
+  const ctx2 = document.getElementById('stepsWeekChart').getContext('2d');
+  chartInstances['stepsWeekChart'] = new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: entries.map(e => fmtDate(e.date)),
+      datasets: [{
+        label: 'Steps',
+        data: entries.map(e => e.steps),
+        borderColor: c.accent,
+        backgroundColor: 'rgba(41,182,246,0.1)',
+        fill: true, tension: 0.4,
+        pointRadius: 4, pointBackgroundColor: c.accent,
+      }]
+    },
+    options: baseChartOptions()
+  });
+}
+
+/* =============================================
+   WATER PAGE
+   ============================================= */
+function renderWaterPage() {
+  const entries = sortedEntries().filter(e => e.water != null);
+  const c = getChartColors();
+  const today = todayStr();
+  const todayE = entries.find(e => e.date === today);
+  const last7 = entries.slice(-7);
+  const goalDays = entries.filter(e => e.water >= 8).length;
+
+  document.getElementById('wa-today').textContent = todayE ? todayE.water : '—';
+  document.getElementById('wa-avg').textContent = last7.length ? (last7.reduce((s,e)=>s+e.water,0)/last7.length).toFixed(1) : '—';
+  document.getElementById('wa-best').textContent = entries.length ? Math.max(...entries.map(e=>e.water)) : '—';
+  document.getElementById('wa-goal-days').textContent = goalDays;
+
+  // Visual glasses
+  const visual = document.getElementById('water-glasses-visual');
+  const todayWater = todayE ? todayE.water : 0;
+  const goal = 8;
+  visual.innerHTML = '';
+  for (let i = 1; i <= Math.max(goal, todayWater); i++) {
+    const g = document.createElement('div');
+    g.style.cssText = `font-size:1.8rem; opacity:${i<=todayWater?1:0.25}; transition:opacity 0.3s;`;
+    g.textContent = '💧';
+    g.title = `Glass ${i}`;
+    visual.appendChild(g);
+  }
+
+  // Water chart
+  const last14 = entries.slice(-14);
+  destroyChart('waterChart');
+  const ctx = document.getElementById('waterChart').getContext('2d');
+  chartInstances['waterChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: last14.map(e => fmtDate(e.date)),
+      datasets: [{
+        label: 'Glasses',
+        data: last14.map(e => e.water),
+        backgroundColor: last14.map(e => e.water >= 8 ? 'rgba(41,182,246,0.8)' : 'rgba(41,182,246,0.4)'),
+        borderRadius: 8,
+      }, {
+        label: 'Goal (8)',
+        data: last14.map(() => 8),
+        type: 'line',
+        borderColor: 'rgba(239,83,80,0.6)',
+        borderDash: [5,5],
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: false,
+      }]
+    },
+    options: baseChartOptions()
+  });
+}
+
+/* =============================================
+   MEALS PAGE
+   ============================================= */
+function renderMealsPage() {
+  const entries = sortedEntries().filter(e => e.meals != null);
+  const c = getChartColors();
+  const today = todayStr();
+  const todayE = entries.find(e => e.date === today);
+
+  document.getElementById('me-today').textContent = todayE ? todayE.meals : '—';
+  document.getElementById('me-avg').textContent = entries.length ? (entries.reduce((s,e)=>s+e.meals,0)/entries.length).toFixed(1) : '—';
+
+  destroyChart('mealsChart');
+  const ctx = document.getElementById('mealsChart').getContext('2d');
+  chartInstances['mealsChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: entries.map(e => fmtDate(e.date)),
+      datasets: [{
+        label: 'Meals',
+        data: entries.map(e => e.meals),
+        backgroundColor: 'rgba(171,71,188,0.7)',
+        borderRadius: 8,
+      }]
+    },
+    options: { ...baseChartOptions(), plugins: { legend: { display: false } } }
+  });
+
+  // Meal log list
+  const list = document.getElementById('meal-log-list');
+  const withDetails = sortedEntries().filter(e => e.mealDetail || e.notes).reverse();
+  if (!withDetails.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🥗</div><p>No meal details logged yet.</p></div>';
+    return;
+  }
+  list.innerHTML = withDetails.map(e => `
+    <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <strong style="font-size:0.88rem;">${fmtDate(e.date)}</strong>
+        ${e.meals != null ? `<span class="badge badge-green">${e.meals} meals</span>` : ''}
+      </div>
+      ${e.mealDetail ? `<p style="font-size:0.85rem; color:var(--text); margin-bottom:4px;">🍽️ ${e.mealDetail}</p>` : ''}
+      ${e.notes ? `<p style="font-size:0.82rem; color:var(--text-muted);">💬 ${e.notes}</p>` : ''}
+    </div>
+  `).join('');
+}
+
+/* =============================================
+   WEEKLY SUMMARY
+   ============================================= */
+let activeWeek = 1;
+function renderWeeklyPage() {
+  const entries = sortedEntries();
+  const c = getChartColors();
+
+  // Build weeks
+  const weeks = [];
+  for (let w = 1; w <= 4; w++) {
+    const start = (w-1)*7, end = w*7;
+    weeks.push(entries.slice(start, end));
+  }
+
+  // Tabs
+  const tabsEl = document.getElementById('week-tabs');
+  tabsEl.innerHTML = weeks.map((w,i) => `
+    <button class="week-tab ${activeWeek===i+1?'active':''}" onclick="selectWeek(${i+1})">${i===0?'Week 1 (Days 1–7)':i===1?'Week 2 (Days 8–14)':i===2?'Week 3 (Days 15–21)':'Week 4 (Days 22–30)'}</button>
+  `).join('');
+
+  const wEntries = weeks[activeWeek - 1] || [];
+  const grid = document.getElementById('week-summary-grid');
+
+  const calEntries = wEntries.filter(e => e.calories != null);
+  const stEntries = wEntries.filter(e => e.steps != null);
+  const waEntries = wEntries.filter(e => e.water != null);
+  const wgEntries = wEntries.filter(e => e.weight != null);
+
+  const avgCal = calEntries.length ? Math.round(calEntries.reduce((s,e)=>s+e.calories,0)/calEntries.length) : null;
+  const totalSteps = stEntries.length ? stEntries.reduce((s,e)=>s+e.steps,0) : null;
+  const avgWater = waEntries.length ? (waEntries.reduce((s,e)=>s+e.water,0)/waEntries.length).toFixed(1) : null;
+  const wChange = wgEntries.length >= 2 ? (wgEntries[wgEntries.length-1].weight - wgEntries[0].weight).toFixed(1) : null;
+
+  grid.innerHTML = `
+    <div class="week-stat">
+      <div class="ws-label">🔥 Avg Calories</div>
+      <div class="ws-value">${avgCal != null ? avgCal.toLocaleString() : '—'}</div>
+      <div class="ws-sub">kcal/day</div>
+    </div>
+    <div class="week-stat">
+      <div class="ws-label">👟 Total Steps</div>
+      <div class="ws-value">${totalSteps != null ? totalSteps.toLocaleString() : '—'}</div>
+      <div class="ws-sub">this week</div>
+    </div>
+    <div class="week-stat">
+      <div class="ws-label">💧 Avg Water</div>
+      <div class="ws-value">${avgWater != null ? avgWater : '—'}</div>
+      <div class="ws-sub">glasses/day</div>
+    </div>
+    <div class="week-stat">
+      <div class="ws-label">⚖️ Weight Change</div>
+      <div class="ws-value" style="color:${wChange > 0 ? 'var(--danger)' : wChange < 0 ? 'var(--primary)' : 'var(--text)'}">
+        ${wChange != null ? (wChange > 0 ? '+' : '') + wChange + ' kg' : '—'}
+      </div>
+      <div class="ws-sub">this week</div>
+    </div>
+    <div class="week-stat">
+      <div class="ws-label">📅 Days Logged</div>
+      <div class="ws-value">${wEntries.length}</div>
+      <div class="ws-sub">out of 7</div>
+    </div>
+    <div class="week-stat">
+      <div class="ws-label">💧 Goal Days</div>
+      <div class="ws-value">${waEntries.filter(e=>e.water>=8).length}</div>
+      <div class="ws-sub">days ≥ 8 glasses</div>
+    </div>
+  `;
+
+  // Weekly overview chart
+  destroyChart('weeklyChart');
+  const ctx = document.getElementById('weeklyChart').getContext('2d');
+  const allWeeklyData = weeks.map((w,i) => ({
+    label: `W${i+1}`,
+    avgCal: w.filter(e=>e.calories).length ? Math.round(w.filter(e=>e.calories).reduce((s,e)=>s+e.calories,0)/w.filter(e=>e.calories).length) : 0,
+    totalSteps: w.filter(e=>e.steps).reduce((s,e)=>s+e.steps,0),
+    avgWater: w.filter(e=>e.water).length ? +(w.filter(e=>e.water).reduce((s,e)=>s+e.water,0)/w.filter(e=>e.water).length).toFixed(1) : 0,
+  }));
+  chartInstances['weeklyChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: allWeeklyData.map(w => w.label),
+      datasets: [
+        { label: 'Avg Calories', data: allWeeklyData.map(w=>w.avgCal), backgroundColor: 'rgba(76,175,80,0.7)', borderRadius: 6, yAxisID: 'y' },
+        { label: 'Total Steps (÷100)', data: allWeeklyData.map(w=>Math.round(w.totalSteps/100)), backgroundColor: 'rgba(41,182,246,0.7)', borderRadius: 6, yAxisID: 'y' },
+        { label: 'Avg Water ×100', data: allWeeklyData.map(w=>Math.round(w.avgWater*100)), backgroundColor: 'rgba(171,71,188,0.5)', borderRadius: 6, yAxisID: 'y' },
+      ]
+    },
+    options: { ...baseChartOptions(), plugins: { legend: { labels: { color: c.text, font: { size: 11 } } }, tooltip: { backgroundColor: 'rgba(0,0,0,0.75)', titleColor:'#fff', bodyColor:'#ddd', cornerRadius:8 } } }
+  });
+}
+function selectWeek(w) {
+  activeWeek = w;
+  renderWeeklyPage();
+}
+
+/* =============================================
+   SETTINGS
+   ============================================= */
+function renderSettings() {
+  const goals = getGoals();
+  document.getElementById('s-user-name').value = getName();
+  document.getElementById('s-goal-weight').value = goals.weight || '';
+  document.getElementById('s-goal-calories').value = goals.calories || '';
+  document.getElementById('s-goal-steps').value = goals.steps || '';
+  document.getElementById('s-goal-water').value = goals.water || '';
+  updateDarkToggles();
+}
+function saveGoals() {
+  const goals = {
+    weight:   parseFloat(document.getElementById('s-goal-weight').value) || 65,
+    calories: parseInt(document.getElementById('s-goal-calories').value) || 1800,
+    steps:    parseInt(document.getElementById('s-goal-steps').value) || 10000,
+    water:    parseInt(document.getElementById('s-goal-water').value) || 8,
+  };
+  saveGoalsData(goals);
+  showToast('✅ Goals saved!');
+}
+
+/* =============================================
+   RESET
+   ============================================= */
+function confirmReset() {
+  showConfirm('Reset All Data', 'This will permanently delete all your entries and goals. Are you sure?', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(GOALS_KEY);
+    localStorage.removeItem(NAME_KEY);
+    showToast('🔄 All data reset');
+    refreshPage(currentPage);
+  });
+}
+
+/* =============================================
+   EXPORT CSV
+   ============================================= */
+function exportCSV() {
+  const entries = sortedEntries();
+  if (!entries.length) { showToast('No data to export'); return; }
+  const headers = ['Date','Weight (kg)','Calories (kcal)','Steps','Water (glasses)','Meals','Meal Details','Notes'];
+  const rows = entries.map(e => [
+    e.date, e.weight ?? '', e.calories ?? '', e.steps ?? '',
+    e.water ?? '', e.meals ?? '',
+    `"${(e.mealDetail||'').replace(/"/g,'""')}"`,
+    `"${(e.notes||'').replace(/"/g,'""')}"`
+  ].join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '30day-tracker-data.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('📥 CSV exported!');
+}
+
+/* =============================================
+   IMPORT CSV
+   ============================================= */
+function importCSVPrompt() {
+  document.getElementById('csv-import-input').click();
+}
+function importCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const lines = e.target.result.split('\n').filter(l => l.trim());
+    if (lines.length < 2) { showToast('Invalid CSV file'); return; }
+    const entries = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',');
+      if (cols.length < 6) continue;
+      const entry = {
+        date:       cols[0].trim(),
+        weight:     parseFloat(cols[1]) || null,
+        calories:   parseInt(cols[2]) || null,
+        steps:      parseInt(cols[3]) || null,
+        water:      parseFloat(cols[4]) || null,
+        meals:      parseInt(cols[5]) || null,
+        mealDetail: (cols[6] || '').replace(/^"|"$/g,'').trim(),
+        notes:      (cols[7] || '').replace(/^"|"$/g,'').trim(),
+      };
+      if (entry.date) entries.push(entry);
+    }
+    saveEntries(entries);
+    showToast(`✅ Imported ${entries.length} entries`);
+    refreshPage(currentPage);
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+/* =============================================
+   CLOSE MODALS ON OVERLAY CLICK
+   ============================================= */
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('confirmModal').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+/* =============================================
+   INIT
+   ============================================= */
+function init() {
+  initTheme();
+  initForm();
+  renderDashboard();
+}
+init();
+</script>
+</body>
+</html>
